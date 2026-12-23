@@ -332,3 +332,23 @@ Manifest: `.temperance/project.json` (schema temperance.project.v1)
 - `brands/iverif/inputs/v1/` is historical imported input. Current-root config, brief, draft research, wave receipts and bilingual wiki content are also present; use their claim boundaries and do not infer current founder approval or launch readiness. Missing/unreviewed evidence or channel planning blocks readiness.
 - `brands/cambium-infinite-game/PROVENANCE.md` qualifies the earlier generated exploration. Existing Cambium organ and interface identity stays governed by current product sources.
 - Keep host-private `.superset/`, `.temperance/`, execution logs and generated prompt traces local. A source merge grants no provider, publication, deployment or sending authority.
+
+## Flow mode: run a recorded graph (2026-12-23)
+
+`--graph <graph.json>` runs a recorded flow instead of the seven brand waves. The graph supplies the wave list, so any wave count and chained sub-waves (2a, 2b) work. Run state (gate answers, receipts, replies) lives in `--run-dir`, never in the graph.
+
+```bash
+./runner/bm.sh plan   --graph <graph.json> --waves 0-1 --dry-run   # print only
+./runner/bm.sh resume --graph <graph.json> --dry-run               # first unfinished wave
+./runner/bm.sh launch --graph <graph.json> --waves 1               # starts paid workers
+./runner/bm.sh gate   --graph <graph.json> --gate <id> --answer "<founder's answer>"
+./runner/bm.sh done   --graph <graph.json> --node <in-session node>
+./runner/bm.sh supersede --graph <graph.json> --node <id> --reason "<why>"
+```
+
+- `launch` and a non-dry `resume` start paid workers. Get the founder's yes first.
+- Workers are read-only, load no MCP servers and go through `te-claude` on a recorded pool (default `noesis-a`). `--route auto` asks `temperance-batch` first: a refusal falls back to the wrapper, and a task it accepts is held because the batch router has no dollar cap or tool list.
+- Each task in `<wave>.tasks.json` needs `files` (paths; end a directory with `/`). Optional: `budget_usd`, `min_chars`, `starts_with`, `format: "json"`. A worker that reads outside `files` is stopped.
+- A wave is held (exit 3) until the gate that admits it has an answer and the sub-wave that feeds it has filed its documents.
+- A reply shorter than the floor is kept as `<id>.rejected.md` and not filed. One row per worker lands in `RECEIPTS.md` and `receipts.jsonl` as it finishes.
+- Check: `bash tests/runner-flow.test.sh` (stubs only; nothing is spent).

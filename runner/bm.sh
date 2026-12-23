@@ -23,7 +23,10 @@ Commands:
     launch      Run pipeline (all waves or subset)
     status      Check pipeline state
     resume      Resume from last checkpoint
-    plan        Generate execution plan (conducty-style)
+    plan        Show the execution plan without running anything
+    gate        Flow mode: record the founder's answer at a gate
+    done        Flow mode: record an in-session node as done
+    supersede   Flow mode: mark a node's outputs as superseded
     checkpoint  Run health check between waves
     improve     Extract learnings from last run
 
@@ -33,6 +36,11 @@ Options:
     --non-interactive       No prompts, fail on missing data
     --dry-run               Show plan without executing
     --verbose               Enable debug output
+    --graph <path>          Run a recorded flow graph instead of the seven
+                            brand waves (plan, resume, launch, gate, done,
+                            supersede). The graph supplies the wave list, so
+                            any wave count and sub-waves such as 2a, 2b work.
+                            Details: bm launch --graph <path> --help
 
 Wave Reference:
     1: Foundation   (brand-foundation, buyer-persona, competitor-analysis)
@@ -57,6 +65,22 @@ Version: $VERSION
 EOF
 }
 
+# A command whose script is missing must say so, not exit 127.
+run_script() {
+    local script="$1"
+    shift
+    [[ -f "$script" ]] || die "This checkout has no ${script#"$PROJECT_ROOT"/}; the command is not available"
+    exec "${BASH:-bash}" "$script" "$@"
+}
+
+has_graph() {
+    local arg
+    for arg in "$@"; do
+        [[ "$arg" == "--graph" ]] && return 0
+    done
+    return 1
+}
+
 main() {
     [[ $# -lt 1 ]] && { usage; exit 1; }
     
@@ -65,22 +89,28 @@ main() {
     
     case "$cmd" in
         launch)
-            exec "$SCRIPT_DIR/launch.sh" "$@"
+            if has_graph "$@"; then
+                run_script "$SCRIPT_DIR/flow.sh" launch "$@"
+            fi
+            run_script "$SCRIPT_DIR/launch.sh" "$@"
             ;;
         status)
-            exec "$SCRIPT_DIR/status.sh" "$@"
+            run_script "$SCRIPT_DIR/status.sh" "$@"
             ;;
         resume)
-            exec "$SCRIPT_DIR/resume.sh" "$@"
+            run_script "$SCRIPT_DIR/resume.sh" "$@"
             ;;
         plan)
-            exec "$PROJECT_ROOT/orchestrator/plan.sh" "$@"
+            run_script "$PROJECT_ROOT/orchestrator/plan.sh" "$@"
+            ;;
+        gate|done|supersede)
+            run_script "$SCRIPT_DIR/flow.sh" "$cmd" "$@"
             ;;
         checkpoint)
-            exec "$PROJECT_ROOT/orchestrator/checkpoint.sh" "$@"
+            run_script "$PROJECT_ROOT/orchestrator/checkpoint.sh" "$@"
             ;;
         improve)
-            exec "$PROJECT_ROOT/orchestrator/improve.sh" "$@"
+            run_script "$PROJECT_ROOT/orchestrator/improve.sh" "$@"
             ;;
         version|--version|-v)
             echo "brandmint v$VERSION"

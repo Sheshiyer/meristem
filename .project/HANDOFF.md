@@ -1,5 +1,15 @@
 # Project handoff
 
+## Flow-mode runner repair — 2026-12-23
+
+`bm plan` and `bm resume` exited 127 because `orchestrator/plan.sh` and `runner/resume.sh` were never written; both now exist. `--graph` adds a flow mode (`runner/flow.sh`, `runner/lib/flow.sh`, `runner/lib/flow.jq`) that runs a recorded graph: wave list from the graph, gate holds, chained sub-waves, a dollar cap and named file list per worker, a receipt row per worker, superseded outputs blocked, short replies rejected. Usage is in `AGENTS.md` under "Flow mode".
+
+Verified: `tests/runner-flow.test.sh` and the three older suites pass under Bash 5.3 and macOS Bash 3.2 with stubs. Plan and resume exit 0 on a dry run of waves 0 to 1 of `10869-space-v1/docs/redesign/fanout/brand-redesign-loop.graph.json`. Two paid proof workers ran on a throwaway one-node graph through `te-claude` on `noesis-a`: both filed a document and wrote a receipt row. The first cost $0.78 because it loaded 296 MCP tools from the host; workers now pass `--strict-mcp-config`, and the second cost $0.06 with only Read, Grep and Glob offered.
+
+Founder decisions, 23 Dec 2026: the default route is `te-claude`. `--route auto` asks `temperance-batch` first; its real dry run accepted the proof task for `grok-4.7` with no cap or tool list, so an accepted task is held, not run.
+
+Not verified: stopping a real worker that reads outside its file list (detection passes on real events; the kill is stub-tested), a real refusal from `temperance-batch`, and a full wave of the 10869 flow, whose task lists have no `files` arrays yet. `bm checkpoint` and `bm improve` still have no script. Source release is the pull request from `fix/flow-mode-runners`; merging it grants no authority to start paid workers.
+
 ## Current reconciliation — 2026-09-27
 
 The checkpoint histories for Meristem and Iverif FR GTM are integrated on `codex/reconcile-meristem-20260927`, based on `origin/main` at `e95a8f2`. Duplicate input archives were deduplicated by content; FR additions and historical metric records remain.
